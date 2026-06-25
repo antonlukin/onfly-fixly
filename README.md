@@ -89,21 +89,42 @@ If you sign with a stable Developer ID, swap `SecretStore` for a Keychain-backed
 implementation behind the same API (`setAPIKey` / `apiKey` / `hasAPIKey` /
 `deleteAPIKey`) and the prompts disappear permanently.
 
-## Distribution (Developer ID + notarization)
+## Releasing a notarized build
 
-For local use, run `scripts/setup_signing.sh` once to create a stable self-signed
-identity (`onfly-translate-dev`); `build_app.sh` then signs with it so the
-Accessibility grant survives rebuilds (falls back to ad-hoc if absent). To
-distribute publicly:
+For a binary that opens on other Macs without Gatekeeper warnings it must be
+signed with a **Developer ID Application** certificate and **notarized** by Apple.
+This requires a paid [Apple Developer Program](https://developer.apple.com/programs/)
+membership.
 
-1. Edit `scripts/build_app.sh`: replace the dev identity with your Developer ID
-   Application identity and add `--options runtime` (Hardened Runtime).
-2. Notarize:
+One-time setup:
+
+1. Create a *Developer ID Application* certificate (Xcode → Settings → Accounts →
+   Manage Certificates, or the Apple Developer portal) and confirm it:
    ```bash
-   ditto -c -k --keepParent dist/onfly-fixly.app onfly-fixly.zip
-   xcrun notarytool submit onfly-fixly.zip --apple-id <id> --team-id <team> --password <app-specific-pw> --wait
-   xcrun stapler staple dist/onfly-fixly.app
+   security find-identity -v -p codesigning | grep "Developer ID Application"
    ```
+2. Store notarization credentials in a keychain profile (use an
+   [app-specific password](https://support.apple.com/102654)):
+   ```bash
+   xcrun notarytool store-credentials onfly-fixly \
+     --apple-id "you@example.com" --team-id "TEAMID" --password "app-specific-password"
+   ```
+
+Cut a release:
+
+```bash
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+NOTARY_PROFILE="onfly-fixly" \
+./scripts/release.sh
+```
+
+This builds with Hardened Runtime, signs, notarizes, staples the ticket, and
+writes `dist/onfly-fixly-<version>.zip`. Distribute it via **GitHub Releases**
+(attach the `.zip` to a tag, e.g. `v0.1.0`) — do not commit binaries to the repo.
+
+> Without a Developer ID certificate, `build_app.sh` falls back to the local
+> self-signed identity (or ad-hoc). Those builds run on *your* machine but other
+> users will hit a Gatekeeper block, so they are not suitable for distribution.
 
 The app is intentionally **not** sandboxed: posting synthetic keystrokes and
 reading the selection from arbitrary apps does not work under App Sandbox.
@@ -127,7 +148,8 @@ Sources/onfly-fixly/
 Tests/                     # parsing + whitespace-transfer unit tests
 Resources/Info.plist       # LSUIElement (agent app)
 scripts/build_app.sh       # assemble + sign .app
-scripts/setup_signing.sh   # one-time stable self-signed identity
+scripts/setup_signing.sh   # one-time stable self-signed identity (local dev)
+scripts/release.sh         # Developer ID sign + notarize + staple → versioned .zip
 ```
 
 ## Privacy

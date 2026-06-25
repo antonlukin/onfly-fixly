@@ -2,6 +2,9 @@
 .build/
 .swiftpm/
 
+# xcodebuild derived data (used by scripts/build_app.sh)
+.xcbuild/
+
 # Build output
 dist/
 
@@ -19,3 +22,6 @@ DerivedData/
 
 # macOS
 .DS_Store
+
+# Coverage / profiling artifacts
+*.profraw
