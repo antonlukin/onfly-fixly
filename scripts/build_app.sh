@@ -38,6 +38,9 @@ mkdir -p "$APP/Contents/Resources"
 cp "$PRODUCTS/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 
+# App icon (referenced by CFBundleIconFile in Info.plist).
+[ -f "$ROOT/Resources/AppIcon.icns" ] && cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+
 # Bundle the KeyboardShortcuts resource bundle (found via Bundle.main.resourceURL).
 for b in "$PRODUCTS"/*.bundle; do
     [ -e "$b" ] && cp -R "$b" "$APP/Contents/Resources/"
